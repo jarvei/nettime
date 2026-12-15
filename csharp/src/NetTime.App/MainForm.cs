@@ -185,20 +185,29 @@ public sealed class MainForm : Form
     {
         base.OnShown(e);
 
-        if (_startMinimized)
+        try
         {
-            ShowInTaskbar = false;
-            Hide();
+            if (_startMinimized)
+            {
+                ShowInTaskbar = false;
+                Hide();
+            }
+
+            _timer.Start();
+            await PollAsync();
+
+            if (!_startupOptionsChecked)
+            {
+                _startupOptionsChecked = true;
+                if (_lastStatus is { } status && status.Config.Servers.Count == 0)
+                    await ShowOptionsAsync();
+            }
         }
-
-        _timer.Start();
-        await PollAsync();
-
-        if (!_startupOptionsChecked)
+        catch (Exception ex)
         {
-            _startupOptionsChecked = true;
-            if (_lastStatus is { } status && status.Config.Servers.Count == 0)
-                await ShowOptionsAsync();
+            // An async void handler must never let an exception escape: it would kill the app.
+            if (!_exiting)
+                ShowMessage(ex.Message, "NetTime", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

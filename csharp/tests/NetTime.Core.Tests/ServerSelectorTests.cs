@@ -4,6 +4,25 @@ namespace NetTime.Core.Tests;
 
 public class ServerSelectorTests
 {
+    /// <summary>
+    /// A zero-lag best server (loopback/LAN) used to make the acceptance window zero and drop
+    /// every other candidate, leaving a single server for the median.
+    /// </summary>
+    [Fact]
+    public void SelectServersKeepsSeveralServersWhenBestNetLagIsZero()
+    {
+        var pool = new List<ServerTimeData>
+        {
+            Data("local", 0, 0),
+            Data("near", 0, 5),
+            Data("far", 0, 10)
+        };
+
+        var selected = ServerSelector.SelectServers(pool, NetTimeConstants.MaxServers);
+
+        Assert.True(selected.Count >= 2, $"expected several servers, got {selected.Count}");
+    }
+
     private static ServerTimeData Data(string host, int secondOffset, int netLagMs, DateTimeOffset? retrieval = null)
     {
         var baseTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

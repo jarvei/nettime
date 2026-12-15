@@ -166,7 +166,12 @@ public static class ServerSelector
 
         SortServerData(working, ServerDataSort.ByNetLag, ascending: true);
         var q = 1;
-        var capTicks = Math.Min(TimeSpan.FromDays(5).Ticks, working[0].NetLag.Ticks * 2);
+        // Acceptance window = twice the best lag. A zero-lag best server (loopback or LAN) makes
+        // that window zero and drops every other usable server, so give it a small floor.
+        var windowTicks = working[0].NetLag.Ticks * 2;
+        if (windowTicks < TimeSpan.FromMilliseconds(1).Ticks)
+            windowTicks = TimeSpan.FromMilliseconds(50).Ticks;
+        var capTicks = Math.Min(TimeSpan.FromDays(5).Ticks, windowTicks);
         while (q < working.Count && working[q].NetLag.Ticks <= capTicks)
             q++;
         working = working.Take(q).ToList();

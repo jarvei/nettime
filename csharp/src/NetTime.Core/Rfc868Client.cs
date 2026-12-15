@@ -68,7 +68,6 @@ public static class Rfc868Client
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutCts.CancelAfter(timeout);
 
-            var stopwatch = Stopwatch.StartNew();
             await socket.ConnectAsync(new IPEndPoint(address, port), timeoutCts.Token).ConfigureAwait(false);
 
             if (udp)
@@ -78,6 +77,10 @@ public static class Rfc868Client
                 var probe = new byte[4];
                 await socket.SendAsync(probe, SocketFlags.None, timeoutCts.Token).ConfigureAwait(false);
             }
+
+            // Time only the query/response exchange: over TCP the handshake is not network lag,
+            // and counting it would move the clock by half an RTT.
+            var stopwatch = Stopwatch.StartNew();
 
             var buffer = new byte[4];
             var offset = 0;
