@@ -75,15 +75,29 @@ public sealed class TimeServerHost : IAsyncDisposable
                 var synchronized = _isSynchronized();
                 var leap = synchronized ? 0 : 3;
                 response[0] = (byte)((leap << 6) | (version << 3) | 4);
-                response[1] = 15;               // stratum: unsynchronized
+                // Stratum 15 means "unsynchronized"; a server that does have a sync'd clock is a
+                // secondary server (2), never a primary one.
+                response[1] = (byte)(synchronized ? 2 : 15);
                 response[2] = request[2];        // poll
                 response[3] = unchecked((byte)-6); // precision
+                // Reference id for stratum >= 2 names the reference clock; we do not track the
+                // upstream address, so tag it with our own identifier.
+                BinaryUtil.WriteUInt32BigEndian(response, 12, 0x4E54544Du); // "NTTM"
 
                 if (synchronized)
                 {
-                    var (referenceSeconds, referenceFraction) = TimeConversion.DateTimeToNtp(_lastUpdateUtc());
+                    var lastUpdate = _lastUpdateUtc();
+                    var (referenceSeconds, referenceFraction) = TimeConversion.DateTimeToNtp(lastUpdate);
                     BinaryUtil.WriteUInt32BigEndian(response, 16, referenceSeconds);
                     BinaryUtil.WriteUInt32BigEndian(response, 20, referenceFraction);
+
+                    // Root dispersion grows with the time elapsed since the last sync (16.16 fixed point).
+                    var dispersion = _utcNow() - lastUpdate;
+                    if (dispersion < TimeSpan.Zero)
+                        dispersion = TimeSpan.Zero;
+                    if (dispersion > TimeSpan.FromSeconds(1))
+                        dispersion = TimeSpan.FromSeconds(1);
+                    BinaryUtil.WriteUInt32BigEndian(response, 8, (uint)(dispersion.TotalSeconds * 65536));
 
                     // Originate timestamp = client's transmit timestamp.
                     request.AsSpan(40, 8).CopyTo(response.AsSpan(24, 8));

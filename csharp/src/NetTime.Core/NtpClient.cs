@@ -90,8 +90,25 @@ public static class NtpClient
             if (received < PacketSize)
                 return TimeQueryResult.Failed;
 
+            // RFC 5905: discard replies that must not be used as a time source.
+            var leapIndicator = (buffer[0] >> 6) & 0x03;
+            var mode = buffer[0] & 0x07;
+            var stratum = buffer[1];
+            if (mode is not (4 or 5))
+                return TimeQueryResult.Failed;      // not a server/broadcast reply
+            if (leapIndicator == 3)
+                return TimeQueryResult.Failed;      // the server itself is not synchronized
+            if (stratum is 0 or > 15)
+                return TimeQueryResult.Failed;      // kiss-o'-death (0) or invalid (16+)
+
             var transmitSeconds = BinaryUtil.ReadUInt32BigEndian(buffer, 40);
             if (transmitSeconds == 0)
+                return TimeQueryResult.Failed;
+
+            // The originate field must echo the transmit timestamp we sent; anything else is
+            // a stray, replayed or spoofed packet.
+            if (BinaryUtil.ReadUInt32BigEndian(buffer, 24) != seconds ||
+                BinaryUtil.ReadUInt32BigEndian(buffer, 28) != fraction)
                 return TimeQueryResult.Failed;
 
             var t4 = t1 + stopwatch.Elapsed;
