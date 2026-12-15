@@ -33,6 +33,8 @@ public sealed class SyncEngine : IAsyncDisposable
     private int _killSignaled;
     private Mutex? _serverMutex;
     private bool _lastHaveAddress;
+    private int _disposeOnce;
+    private int _serverMutexThreadId;
 
     private bool _watchSynchronized;
     private DateTimeOffset _watchSuccessUtc;
@@ -83,6 +85,7 @@ public sealed class SyncEngine : IAsyncDisposable
                     throw new InvalidOperationException("Another NetTime server is already running.");
                 }
                 _serverMutex = mutex;
+                _serverMutexThreadId = Environment.CurrentManagedThreadId;
             }
 
             _active = true;
@@ -332,8 +335,6 @@ public sealed class SyncEngine : IAsyncDisposable
                                     _lastAttemptUtc = failedAt;
                                     _lastSuccessStatus.Synchronized = false;
                                     _lastError = setError;
-                                    if (updateCompletion is not null)
-                                        _updateNowRequested = false;
                                 }
                                 updateCompletion?.TrySetResult(false);
                                 updateCompletion = null;
@@ -353,8 +354,6 @@ public sealed class SyncEngine : IAsyncDisposable
                                     _lastSuccessUtc = successTime;
                                     _lastUpdateTimeUtc = successTime;
                                     _lastError = null;
-                                    if (updateCompletion is not null)
-                                        _updateNowRequested = false;
                                 }
                                 updateCompletion?.TrySetResult(true);
                                 updateCompletion = null;
@@ -367,8 +366,6 @@ public sealed class SyncEngine : IAsyncDisposable
                             {
                                 _lastAttemptStatus = result.Status.Clone();
                                 _lastAttemptUtc = attemptTime;
-                                if (updateCompletion is not null)
-                                    _updateNowRequested = false;
                             }
                             updateCompletion?.TrySetResult(false);
                             updateCompletion = null;
@@ -384,7 +381,6 @@ public sealed class SyncEngine : IAsyncDisposable
                 catch (Exception ex)
                 {
                     _log?.Invoke($"Synchronization error: {ex}");
-                    var hadUpdateCompletion = updateCompletion is not null;
                     updateCompletion?.TrySetResult(false);
                     updateCompletion = null;
                     lock (_gate)
@@ -394,8 +390,6 @@ public sealed class SyncEngine : IAsyncDisposable
                             _lastAttemptUtc = _utcNow();
                             _lastAttemptStatus.Synchronized = false;
                         }
-                        if (hadUpdateCompletion)
-                            _updateNowRequested = false;
                     }
                 }
 
@@ -462,10 +456,21 @@ public sealed class SyncEngine : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        _cts.Cancel();
+        if (Interlocked.Exchange(ref _disposeOnce, 1) != 0)
+            return; // already disposed: IAsyncDisposable must tolerate a second call
+
+        try
+        {
+            _cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // cancelled by a racing caller
+        }
 
         lock (_gate)
         {
+            _active = false;
             _updateNowRequested = false;
             _updateNowCompletion?.TrySetResult(false);
             _updateNowCompletion = null;
@@ -515,7 +520,12 @@ public sealed class SyncEngine : IAsyncDisposable
 
         if (_serverMutex is not null)
         {
-            try { _serverMutex.ReleaseMutex(); } catch { }
+            // A mutex can only be released by the thread that acquired it; from any other
+            // thread the call throws and the mutex stays owned until the process exits.
+            if (_serverMutexThreadId == Environment.CurrentManagedThreadId)
+            {
+                try { _serverMutex.ReleaseMutex(); } catch { }
+            }
             try { _serverMutex.Dispose(); } catch { }
             _serverMutex = null;
         }
