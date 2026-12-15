@@ -1,0 +1,25 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NetTime.Core\NetTime.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\NetTimeLogo.jpg" LogicalName="NetTime.Gui.NetTimeLogo.jpg" />
+    <EmbeddedResource Include="..\..\assets\clock.jpg" LogicalName="NetTime.Gui.clock.jpg" />
+    <EmbeddedResource Include="..\..\assets\Combined.jpg" LogicalName="NetTime.Gui.Combined.jpg" />
+    <EmbeddedResource Include="..\..\assets\TCL.ICO" LogicalName="NetTime.Gui.TCL.ICO" />
+    <EmbeddedResource Include="..\..\assets\TCL-GOOD.ICO" LogicalName="NetTime.Gui.TCL-GOOD.ICO" />
+    <EmbeddedResource Include="..\..\assets\TCL-WARN.ICO" LogicalName="NetTime.Gui.TCL-WARN.ICO" />
+    <EmbeddedResource Include="..\..\assets\TCL-BAD.ICO" LogicalName="NetTime.Gui.TCL-BAD.ICO" />
+  </ItemGroup>
+
+</Project>

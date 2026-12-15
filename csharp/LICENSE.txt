@@ -1,0 +1,3 @@
+NetTime is copyrighted by Graham Mainwaring. Permission is hereby granted to use, modify, redistribute and create derivative works provided this attribution is not removed. The original author also requested that useful changes be reported upstream; that request is not a condition of the license.
+
+This C#/.NET port is derived from the original NetTime 2.0 source code and keeps the attribution above.

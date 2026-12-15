@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NetTime.App/NetTime.App.csproj" />
+    <Project Path="src/NetTime.Cli/NetTime.Cli.csproj" />
+    <Project Path="src/NetTime.Core/NetTime.Core.csproj" />
+    <Project Path="src/NetTime.Gui/NetTime.Gui.csproj" />
+    <Project Path="src/NetTime.Service/NetTime.Service.csproj" />
+    <Project Path="src/NetTime.ServiceConfig/NetTime.ServiceConfig.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NetTime.Core.Tests/NetTime.Core.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,5 @@
+bin/
+obj/
+publish/
+installer/dist/
+*.user

@@ -1,0 +1,49 @@
+NetTime 3.0 (C# / .NET 10) - uso rapido
+======================================
+
+Servidores por defecto:
+  hora.roa.es, minuto.roa.es (ROA, Espana)
+  time.cloudflare.com, time.google.com, es.pool.ntp.org
+
+Uso sin instalar servicio:
+  Doble clic en NetTime.exe.
+  Windows pedira permiso de administrador (UAC): es obligatorio, sin ese
+  permiso el proceso no puede escribir el reloj del sistema.
+  Settings... permite cambiar servidores y opciones.
+  Update Now sincroniza inmediatamente.
+  Cerrar la ventana la oculta en la bandeja; Exit sale del programa.
+
+  Traza de lo que hace (arranque, elevacion, servidores, desvio y errores):
+    %ProgramData%\NetTime\nettime.log
+
+Instalar el servicio (recomendado):
+  1. Clic derecho en NetTime.ServiceConfig.exe -> "Ejecutar como administrador".
+  2. Pulsa "Install NetTime Service".
+  3. Revisa los servidores (ROA ya esta por defecto) y pulsa OK.
+  4. El servicio NetTimeSvc queda instalado y arrancado; NetTime.exe puede
+     quedarse en la bandeja.
+
+El servicio, mientras esta instalado:
+  - Para y deshabilita el servicio "Hora de Windows" (w32time) y otros
+    servicios de sincronizacion de hora detectados; cada 10 s vigila que no
+    vuelvan a arrancarse.
+  - Guarda el tipo de arranque original en
+    %ProgramData%\NetTime\disabled-services.json.
+  - Al desinstalar NetTime (NetTime.ServiceConfig.exe --uninstall o el
+    desinstalador de Windows), restaura esos servicios a su tipo original.
+
+Comprobar en Windows (PowerShell o cmd elevado):
+  sc.exe query w32time
+  sc.exe qc w32time
+  sc.exe start w32time     (a los pocos segundos debe volver a pararse)
+
+Si activas "Act as a time server", UDP 123 debe estar libre; el servicio ya
+para w32time, que es quien lo ocupa normalmente.
+
+Fichero de configuracion:
+  %ProgramData%\NetTime\nettime.json
+
+Fuente completa, compilacion y detalles:
+  README.md (en esta misma carpeta)
+  src\ y tests\ (proyecto .NET)
+  build.ps1 (en Windows con .NET 10 SDK)
